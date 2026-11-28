@@ -8,6 +8,7 @@ import { extractFileIds, getFileErrorCode, isRetryableApiError } from '../api/er
 import {
   cancelUpload,
   convertImageToJpeg,
+  sliceTallImage,
   describeUploadError,
   DOWNSIZE_SIDE,
   isOversizedImage,
@@ -1259,7 +1260,7 @@ const repairSessionImages = async (sessionId: string): Promise<boolean> => {
   if (!session) {
     return false
   }
-  const fixed = new Map<string, { name: string; size: number }>()
+  const fixed = new Map<string, UserMessage['files']>()
   for (const message of session.messages) {
     if (message.role !== 'user' || message.files.length === 0) {
       continue
@@ -1274,19 +1275,49 @@ const repairSessionImages = async (sessionId: string): Promise<boolean> => {
       }
       const mime = (await sniffImageMime(blob)) || file.mimeType
       const supported = isSupportedImage(mime)
-      // 格式没问题也可能超尺寸（服务端限制宽高各不超过 8192 像素），一并处理
+      // 格式没问题且没超尺寸：保持原样
       if (supported && !isOversizedImage(await probeImageSize(blob))) {
         continue
       }
+      if (supported) {
+        // 受支持但超尺寸：按原格式切分成多张（保持清晰度），不缩小不转码
+        const input = new File([blob], file.name || file.id, { type: mime || 'image/webp' })
+        const pieces = await sliceTallImage(input)
+        if (pieces.length > 0) {
+          const replacements: UserMessage['files'] = []
+          for (const piece of pieces) {
+            const newId = createId()
+            await db.saveFiles([{ id: newId, blob: piece }])
+            replacements.push({
+              id: newId,
+              serverId: null,
+              name: piece.name,
+              size: piece.size,
+              isImage: true,
+              mimeType: piece.type,
+            })
+          }
+          fixed.set(file.id, replacements)
+          continue
+        }
+      }
       const jpeg = await convertImageToJpeg(
-        new File([blob], file.name || file.id, { type: mime || 'application/octet-stream' }),
-        supported ? DOWNSIZE_SIDE : undefined
+        new File([blob], file.name || file.id, { type: mime || 'application/octet-stream' })
       )
       if (!jpeg) {
         continue
       }
       await db.saveFiles([{ id: file.id, blob: jpeg }])
-      fixed.set(file.id, { name: jpeg.name, size: jpeg.size })
+      fixed.set(file.id, [
+        {
+          id: file.id,
+          serverId: null,
+          name: jpeg.name,
+          size: jpeg.size,
+          isImage: true,
+          mimeType: 'image/jpeg',
+        },
+      ])
     }
   }
   if (fixed.size === 0) {
@@ -1300,10 +1331,8 @@ const repairSessionImages = async (sessionId: string): Promise<boolean> => {
       }
       return {
         ...message,
-        files: message.files.map((file) => {
-          const patch = fixed.get(file.id)
-          return patch ? { ...file, ...patch, mimeType: 'image/jpeg', serverId: null } : file
-        }),
+        files: message.files.flatMap((file) => (fixed.get(file.id) ?? [file])),
+
       }
     }),
   }))
@@ -1800,6 +1829,25 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         if (!receivedContent && imageRejected) {
           if (attempt < FILE_RETRY_LIMIT && (await repairSessionImages(sessionId))) {
             showToast({ key: 'replyImageRepaired' })
+            // 同步修复后的文件到本轮快照：旧 serverId 指向服务端旧文件，重试时必须重新上传
+            const latest = getSession(sessionId)
+            if (latest) {
+              const byId = new Map(
+                latest.messages
+                  .filter((message): message is UserMessage => message.role === 'user')
+                  .flatMap((message) => message.files)
+                  .map((file) => [file.id, file] as const)
+              )
+              const swap = (files: UserMessage['files']) =>
+                files.map((file) => byId.get(file.id) ?? file)
+              request = {
+                ...request,
+                question: { ...request.question, files: swap(request.question.files) },
+                history: request.history.map((message) =>
+                  message.role === 'user' ? { ...message, files: swap(message.files) } : message
+                ),
+              }
+            }
             await waitForRetry(attempt, controller.signal)
             if (controller.signal.aborted) {
               reply = settleReply(reply, 'stopped', Date.now())

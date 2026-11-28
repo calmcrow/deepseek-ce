@@ -346,10 +346,10 @@ export const sniffImageMime = async (file: Blob): Promise<string> => {
 const JPEG_MAX_SIDE = 2048
 const JPEG_QUALITY = 0.9
 
-/** 服务端硬限制：宽高都不得超过 8192 像素 */
-export const MAX_IMAGE_SIDE = 8192
+/** 服务端硬限制：宽高都不得超过 4096 像素 */
+export const MAX_IMAGE_SIDE = 4096
 /** 超限时缩到这个尺寸（留足余量，避免边界上又被拒） */
-export const DOWNSIZE_SIDE = 4096
+export const DOWNSIZE_SIDE = 2048
 
 /** 读图片真实像素尺寸；解不出来返回 null */
 export const probeImageSize = async (
@@ -409,7 +409,85 @@ export const convertImageToJpeg = async (
   }
 }
 
-/** 文件扩展名（大写），用于卡片元信息 */
+/** 支持的原生图片格式（保留原格式缩放/切分时用） */
+export type SupportedImageMime = 'image/jpeg' | 'image/png' | 'image/webp'
+
+/** 把源图区域画到目标尺寸并编码为指定格式 */
+const drawToBlob = async (
+  bitmap: ImageBitmap,
+  sx: number,
+  sy: number,
+  sw: number,
+  sh: number,
+  dw: number,
+  dh: number,
+  mime: SupportedImageMime
+): Promise<Blob | null> => {
+  const canvas = document.createElement('canvas')
+  canvas.width = dw
+  canvas.height = dh
+  const context = canvas.getContext('2d')
+  if (!context) {
+    return null
+  }
+  context.drawImage(bitmap, sx, sy, sw, sh, 0, 0, dw, dh)
+  return new Promise<Blob | null>((resolve) => {
+    canvas.toBlob(resolve, mime, JPEG_QUALITY)
+  })
+}
+
+/**
+ * 服务端单图限制 4096：超长截图按原宽度**切分成多张**（不缩放、不转 JPEG），
+ * 宽高都超时才等比缩小。返回可直接上传的 File 列表。
+ */
+export const sliceTallImage = async (file: File): Promise<File[]> => {
+  const mime = file.type || resolveMimeType(file) || 'image/webp'
+  const target: SupportedImageMime =
+    mime === 'image/png' ? 'image/png' : mime === 'image/jpeg' ? 'image/jpeg' : 'image/webp'
+  const ext = target === 'image/png' ? 'png' : target === 'image/jpeg' ? 'jpg' : 'webp'
+  const base = file.name.replace(/\.[^.\\/]+$/, '').trim() || `image-${Date.now()}`
+  let bitmap: ImageBitmap
+  try {
+    bitmap = await createImageBitmap(file)
+  } catch {
+    return [file]
+  }
+  try {
+    const { width, height } = bitmap
+    if (width <= MAX_IMAGE_SIDE && height <= MAX_IMAGE_SIDE) {
+      return [file]
+    }
+    // 宽高都超：等比缩到上限
+    if (width > MAX_IMAGE_SIDE && height > MAX_IMAGE_SIDE) {
+      const scale = MAX_IMAGE_SIDE / Math.max(width, height)
+      const dw = Math.max(1, Math.round(width * scale))
+      const dh = Math.max(1, Math.round(height * scale))
+      const blob = await drawToBlob(bitmap, 0, 0, width, height, dw, dh, target)
+      return blob ? [new File([blob], `${base}.${ext}`, { type: target })] : [file]
+    }
+    // 只有一边超：沿超限方向切分，保持原始像素
+    const vertical = height > MAX_IMAGE_SIDE
+    const total = vertical ? height : width
+    const parts = Math.ceil(total / MAX_IMAGE_SIDE)
+    const out: File[] = []
+    for (let index = 0; index < parts; index++) {
+      const start = index * MAX_IMAGE_SIDE
+      const length = Math.min(MAX_IMAGE_SIDE, total - start)
+      const blob = vertical
+        ? await drawToBlob(bitmap, 0, start, width, length, width, length, target)
+        : await drawToBlob(bitmap, start, 0, length, height, length, height, target)
+      if (blob) {
+        const label = parts > 1 ? `-${index + 1}` : ''
+        out.push(new File([blob], `${base}${label}.${ext}`, { type: target }))
+      }
+    }
+    return out.length > 0 ? out : [file]
+  } finally {
+    bitmap.close()
+  }
+}
+
+/** 文件扩展名（大写），用于卡片元信息 *//** 文件扩展名（大写），用于卡片元信息 */
 export const getExtension = (name: string) => {
   const dot = name.lastIndexOf('.')
   return dot > 0 ? name.slice(dot + 1).toUpperCase() : ''

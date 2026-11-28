@@ -7,6 +7,7 @@ import {
   SUPPORTED_IMAGE_EXTS,
   cancelUpload,
   convertImageToJpeg,
+  sliceTallImage,
   getFileExt,
   isImage,
   isOversizedImage,
@@ -89,11 +90,13 @@ export const addDraftFiles = async (
     const mime = (await sniffImageMime(file)) || resolveMimeType(file)
     // 嗅探失败时（老内核没有 Blob.arrayBuffer 等）退回按扩展名判断，否则图片会被当成文档、没有缩略图
     if (isSupportedImage(mime) || (!mime && SUPPORTED_IMAGE_EXTS.has(ext))) {
-      // 格式没问题，但服务端限制宽高各不超过 8192 像素，超了就缩一下再发
+      // 格式没问题但超尺寸：长图按原宽度切分成多张（保持清晰度），宽高都超才等比缩
       if (isOversizedImage(await probeImageSize(file))) {
-        const shrunk = await convertImageToJpeg(file, DOWNSIZE_SIDE)
-        if (shrunk) {
-          prepared.push({ file: shrunk, isImage: true })
+        const pieces = await sliceTallImage(file)
+        if (pieces.length > 0) {
+          for (const piece of pieces) {
+            prepared.push({ file: piece, isImage: true })
+          }
           continue
         }
       }

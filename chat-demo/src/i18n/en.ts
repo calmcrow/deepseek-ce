@@ -262,13 +262,13 @@ export const en = {
   uploadFile: 'Upload files',
   chatInputStopButtonTooltip: 'Stop',
   uploadImageConvertFailed:
-    "This image could not be converted. Please use a JPG or PNG instead.",
+    "This image could not be processed. Please try another image.",
   replyImageUnsupported:
-    "The server does not support this image format. Please use a JPG or PNG instead.",
+    "The server rejected this image (too large or corrupted). Please try another image.",
   replyNoContent:
     'Nothing left to send: the images were removed and there is no text. Add some text or attach another image.',
   replyImageRepaired:
-    'Unsupported images in this chat were converted to JPEG. Resending now.',
+    'Oversized images in this chat were split into multiple images. Resending now.',
   replyImageRemoveTitle: 'The server does not support this image',
   replyImageRemoveDescription:
     'Removing it lets this chat continue. Nothing else is affected.',

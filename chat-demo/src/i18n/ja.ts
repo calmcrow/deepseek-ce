@@ -264,11 +264,11 @@ export const ja = {
   search: 'スマート検索',
   uploadFile: 'ファイルを添付',
   chatInputStopButtonTooltip: '生成を停止',
-  uploadImageConvertFailed: 'この画像は変換できませんでした。JPG か PNG に変換してから送信してください。',
-  replyImageUnsupported: 'この画像形式はサーバーが対応していません。JPG か PNG をご利用ください。',
+  uploadImageConvertFailed: 'この画像は処理できませんでした。別の画像でお試しください。',
+  replyImageUnsupported: 'この画像はサーバーが受け付けません（サイズ超過または破損）。別の画像でお試しください。',
   replyNoContent:
     'このメッセージには送信できる内容がありません。画像が削除され、テキストもありません。テキストを追加するか、別の画像を添付してください。',
-  replyImageRepaired: 'この会話の未対応画像を JPEG に変換しました。再送信しています。',
+  replyImageRepaired: 'この会話のサイズ超過画像を複数に分割しました。再送信しています。',
   replyImageRemoveTitle: 'この画像はサーバーが対応していません',
   replyImageRemoveDescription:
     '削除すると、この会話はそのまま続けられます。ほかの内容には影響しません。',
