@@ -128,22 +128,35 @@ const ImageViewer = ({ url, alt, onClose }: { url: string; alt: string; onClose:
         return
       }
       const scale = clampScale((pinch.current.scale * distance) / pinch.current.distance)
-      // 双指中点转成相对画面中心的坐标，和 offset 同一坐标系，缩放后才不会偏
+      // 缩放也跟手：关掉过渡
+      setDragging(true)
+      // 当前两指中点（视口坐标）
+      const midX = (a.x + b.x) / 2
+      const midY = (a.y + b.y) / 2
       const mask = maskRef.current
       if (!mask) {
         return
       }
       const rect = mask.getBoundingClientRect()
-      const cx = pinch.current.cx - (rect.left + rect.width / 2)
-      const cy = pinch.current.cy - (rect.top + rect.height / 2)
-      // 锚点保持原位：offset' = 锚点 - (锚点 - offset) × 缩放比
-      const ratio = scale / pinch.current.scale
+      // 转成相对容器中心的坐标，和 offset 同一坐标系
+      const cx = midX - (rect.left + rect.width / 2)
+      const cy = midY - (rect.top + rect.height / 2)
+      // 分两步：
+      // 1) 以「上一帧中点」为锚点缩放，保证捏哪里放大哪里；
+      // 2) 加上两指整体的平移量（本帧中点 - 上一帧中点），让图片跟着手走。
+      const oldCx = pinch.current.cx - (rect.left + rect.width / 2)
+      const oldCy = pinch.current.cy - (rect.top + rect.height / 2)
+      const ratio = scale / view.current.scale
+      const scaledX = oldCx - (oldCx - view.current.x) * ratio
+      const scaledY = oldCy - (oldCy - view.current.y) * ratio
       const next = clampOffset(
         scale,
-        cx - (cx - view.current.x) * ratio,
-        cy - (cy - view.current.y) * ratio
+        scaledX + (cx - oldCx),
+        scaledY + (cy - oldCy)
       )
       applyView({ scale, ...next })
+      // 更新基准：这一帧的距离和中点作为下一帧的参照
+      pinch.current = { distance, scale, cx: midX, cy: midY }
       return
     }
 
@@ -212,6 +225,7 @@ const ImageViewer = ({ url, alt, onClose }: { url: string; alt: string; onClose:
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
+        onContextMenu={(event) => event.preventDefault()}
         onClick={(event) => event.stopPropagation()}
       />
     </div>
