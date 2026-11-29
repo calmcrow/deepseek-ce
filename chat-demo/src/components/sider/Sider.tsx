@@ -379,12 +379,22 @@ export const Sider = memo(function Sider({ mobile = false }: { mobile?: boolean 
       return
     }
     setExporting(true)
+    let missing = 0
     try {
       for (const id of selected) {
-        const { name, blob } = await exportSession(id)
+        const { name, blob, missingImages } = await exportSession(id)
+        missing += missingImages
         await saveBlob(blob, name)
       }
-      showToast({ key: 'sessionExportSaved' })
+      showToast(
+        missing > 0
+          ? {
+              key: 'historyExportMissingImages',
+              params: { count: String(missing) },
+              type: 'error',
+            }
+          : { key: 'sessionExportSaved' }
+      )
       setSelectMode(false)
       setSelected(new Set())
     } catch {
@@ -914,10 +924,26 @@ export const MobileSider = () => {
     if (!drawer) {
       return
     }
-    const gesture = { startX: 0, startY: 0, dx: 0, active: false, startTime: 0 }
+    const gesture = {
+      startX: 0,
+      startY: 0,
+      dx: 0,
+      active: false,
+      startTime: 0,
+      identifier: null as number | null,
+    }
 
     const onStart = (event: TouchEvent) => {
-      const touch = event.touches[0]
+      // 图片查看器打开时，它的触摸会冒泡到这里；不要连底层抽屉一起拖
+      if (document.body.classList.contains('dsh-image-viewer-open')) {
+        return
+      }
+      // 一次手势只跟第一根手指；第二根手指落下不能换掉 touches[0] 的参照系
+      if (gesture.identifier !== null) {
+        return
+      }
+      const touch = event.changedTouches[0]
+      gesture.identifier = touch.identifier
       gesture.startX = touch.clientX
       gesture.startY = touch.clientY
       gesture.dx = 0
@@ -928,7 +954,15 @@ export const MobileSider = () => {
     }
 
     const onMove = (event: TouchEvent) => {
-      const touch = event.touches[0]
+      if (document.body.classList.contains('dsh-image-viewer-open')) {
+        return
+      }
+      const touch = Array.from(event.touches).find(
+        (item) => item.identifier === gesture.identifier
+      )
+      if (!touch) {
+        return
+      }
       const dx = touch.clientX - gesture.startX
       const dy = touch.clientY - gesture.startY
       if (!gesture.active) {
@@ -948,8 +982,18 @@ export const MobileSider = () => {
       document.documentElement.style.setProperty('--drawer-mask', String(progress))
     }
 
-    const onEnd = () => {
+    const onEnd = (event: TouchEvent) => {
+      // 副手指抬起不结束手势；主手指抬起或 touchcancel 才收尾
+      if (
+        event.type !== 'touchcancel' &&
+        !Array.from(event.changedTouches).some(
+          (touch) => touch.identifier === gesture.identifier
+        )
+      ) {
+        return
+      }
       document.body.classList.remove('dsh-drawer-prewarm')
+      gesture.identifier = null
       if (!gesture.active) {
         return
       }
@@ -960,8 +1004,6 @@ export const MobileSider = () => {
       drawer.style.transition = ''
       drawer.style.transform = ''
       document.body.classList.remove('dsh-dragging')
-      document.documentElement.style.removeProperty('--drawer-progress')
-      document.documentElement.style.removeProperty('--drawer-mask')
       if (Math.abs(gesture.dx) > width * 0.65 || velocity > 0.3) {
         const state = useSessionSearch.getState()
         if (state.searchFocused) {
@@ -973,6 +1015,11 @@ export const MobileSider = () => {
           }
         }
         closeMobileSider()
+        // 抽屉开始按 CSS 过渡滑出后再清变量，避免主界面先跳一下
+        window.requestAnimationFrame(() => {
+          document.documentElement.style.removeProperty('--drawer-progress')
+          document.documentElement.style.removeProperty('--drawer-mask')
+        })
       }
     }
 
@@ -1003,10 +1050,19 @@ export const MobileSider = () => {
       dx: 0,
       active: false,
       startTime: 0,
+      identifier: null as number | null,
     }
 
     const onStart = (event: TouchEvent) => {
-      const touch = event.touches[0]
+      // 图片查看器打开时，它的触摸会冒泡到这里；不要连底层抽屉一起拖
+      if (document.body.classList.contains('dsh-image-viewer-open')) {
+        return
+      }
+      if (gesture.identifier !== null) {
+        return
+      }
+      const touch = event.changedTouches[0]
+      gesture.identifier = touch.identifier
       gesture.startX = touch.clientX
       gesture.startY = touch.clientY
       gesture.dx = 0
@@ -1017,7 +1073,15 @@ export const MobileSider = () => {
     }
 
     const onMove = (event: TouchEvent) => {
-      const touch = event.touches[0]
+      if (document.body.classList.contains('dsh-image-viewer-open')) {
+        return
+      }
+      const touch = Array.from(event.touches).find(
+        (item) => item.identifier === gesture.identifier
+      )
+      if (!touch) {
+        return
+      }
       const dx = touch.clientX - gesture.startX
       const dy = touch.clientY - gesture.startY
       if (!gesture.active) {
@@ -1049,8 +1113,17 @@ export const MobileSider = () => {
       document.documentElement.style.setProperty('--drawer-mask', String(progress))
     }
 
-    const onEnd = () => {
+    const onEnd = (event: TouchEvent) => {
+      if (
+        event.type !== 'touchcancel' &&
+        !Array.from(event.changedTouches).some(
+          (touch) => touch.identifier === gesture.identifier
+        )
+      ) {
+        return
+      }
       document.body.classList.remove('dsh-drawer-prewarm')
+      gesture.identifier = null
       if (!gesture.active) {
         return
       }
@@ -1060,18 +1133,21 @@ export const MobileSider = () => {
       const velocity = gesture.dx / elapsed
       drawer.style.transition = ''
       drawer.style.transform = ''
-      document.documentElement.style.removeProperty('--drawer-progress')
-      document.documentElement.style.removeProperty('--drawer-mask')
       if (gesture.dx > width * 0.65 || velocity > 0.3) {
         document.body.classList.add('dsh-drawer-open')
         openMobileSider()
-        // 等 React 加上 .drawerLayerOpen 后再撤临时类，避免空一帧
+        // 等 React 加上 .drawerLayerOpen 后再撤临时类，避免空一帧。
+        // 变量要等 dsh-dragging 移除之后再删：否则会先跳回 0 再慢慢划过去。
         window.requestAnimationFrame(() => {
           document.body.classList.remove('dsh-dragging', 'dsh-drawer-dragging')
+          document.documentElement.style.removeProperty('--drawer-progress')
+          document.documentElement.style.removeProperty('--drawer-mask')
         })
       } else {
         document.body.classList.remove('dsh-dragging', 'dsh-drawer-dragging')
         document.body.classList.remove('dsh-drawer-open')
+        document.documentElement.style.removeProperty('--drawer-progress')
+        document.documentElement.style.removeProperty('--drawer-mask')
       }
     }
 
