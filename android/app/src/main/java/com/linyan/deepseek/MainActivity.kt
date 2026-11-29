@@ -61,7 +61,7 @@ import java.io.File
  */
 class MainActivity : AppCompatActivity() {
 
-    private lateinit var webView: WebView
+    private lateinit var webView: BackAwareWebView
     private lateinit var errorBox: View
     private lateinit var errorText: TextView
     private lateinit var statusBox: View
@@ -112,6 +112,19 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         webView = findViewById(R.id.webview)
+        // 键盘打开时返回键走 onKeyPreIme，在这里交给网页处理
+        webView.onBackPreIme = {
+            Log.d("DSH-DEBUG", "[native] back pre-ime")
+            webView.evaluateJavascript("window.__dsBack ? window.__dsBack() : false") { result ->
+                if (result?.trim('"') != "true") {
+                    if (webView.canGoBack()) {
+                        webView.goBack()
+                    } else {
+                        finish()
+                    }
+                }
+            }
+        }
         errorBox = findViewById(R.id.errorBox)
         errorText = findViewById(R.id.errorText)
         statusBox = findViewById(R.id.statusBox)
@@ -146,14 +159,42 @@ class MainActivity : AppCompatActivity() {
         // 这里在原生侧兜一层，超时就先把 WebView 版本和 UA 摊在屏幕上。
         startupHandler.postDelayed(startupWatchdog, 12000)
 
+        // Android 13+ 的返回手势走 OnBackInvoked，旧的 onBackPressed 回调收不到
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT
+            ) {
+                Log.d("DSH-DEBUG", "[native] back invoked")
+                webView.evaluateJavascript(
+                    "window.__dsBack ? window.__dsBack() : false"
+                ) { result ->
+                    if (result?.trim('"') != "true") {
+                        if (webView.canGoBack()) {
+                            webView.goBack()
+                        } else {
+                            finish()
+                        }
+                    }
+                }
+            }
+        }
         onBackPressedDispatcher.addCallback(
             this,
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
-                    if (webView.canGoBack()) {
-                        webView.goBack()
-                    } else {
-                        finish()
+                    Log.d("DSH-DEBUG", "[native] back received")
+                    // 先让网页决定：设置、搜索页、抽屉要逐级退出
+                    webView.evaluateJavascript(
+                        "window.__dsBack ? window.__dsBack() : false"
+                    ) { result ->
+                        if (result?.trim('"') == "true") {
+                            return@evaluateJavascript
+                        }
+                        if (webView.canGoBack()) {
+                            webView.goBack()
+                        } else {
+                            finish()
+                        }
                     }
                 }
             }

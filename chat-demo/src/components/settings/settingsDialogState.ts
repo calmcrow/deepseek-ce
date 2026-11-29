@@ -11,7 +11,15 @@ export const useSettingsDialog = create(() => ({
   /** 正在播放退出动画：动画结束才真正卸载 */
   closing: false,
   section: 'general' as SettingsSection,
+  /** 设置里的二级抽屉：「更多」「开发者名单」；返回键要先把它们关掉，而不是直接关设置 */
+  moreOpen: false,
+  creditsOpen: false,
 }))
+
+export const setMoreOpen = (moreOpen: boolean) => useSettingsDialog.setState({ moreOpen })
+
+export const setCreditsOpen = (creditsOpen: boolean) =>
+  useSettingsDialog.setState({ creditsOpen })
 
 export const openSettings = (section: SettingsSection) =>
   useSettingsDialog.setState({ open: true, section })
@@ -20,7 +28,7 @@ export const closeSettings = () => {
   if (!useSettingsDialog.getState().open) {
     return
   }
-  useSettingsDialog.setState({ closing: true })
+  useSettingsDialog.setState({ closing: true, moreOpen: false, creditsOpen: false })
   // 和设置一起直接收起侧栏，回到主界面
   closeMobileSider()
   window.setTimeout(() => {

@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import {
   IconDarkOutline16,
   IconDataOutline16,
@@ -74,7 +74,13 @@ import {
 } from '../../utils/download.js'
 import { ApiKeyConfirm, ApiKeyField, useApiKeyEditor } from './ApiKeyField.js'
 import { AutoReadToggle } from '../speech/AutoReadToggle.js'
-import { closeSettings, useSettingsDialog, type SettingsSection } from './settingsDialogState.js'
+import {
+  closeSettings,
+  setCreditsOpen,
+  setMoreOpen,
+  useSettingsDialog,
+  type SettingsSection,
+} from './settingsDialogState.js'
 import styles from './Settings.module.css'
 
 /**
@@ -110,8 +116,29 @@ const SettingsContent = ({ closing = false }: { closing?: boolean }) => {
   const historyBusy =
     historyImport.busy || singleImport.busy || historyDelete.busy || replacingHistory
   /** 「更多」和「开发者名单」各自是一个抽屉，内容不再直接铺在设置页里 */
-  const [moreOpen, setMoreOpen] = useState(false)
-  const [creditsOpen, setCreditsOpen] = useState(false)
+  // 二级抽屉放到 store：返回键需要先把它们关掉，再关设置
+  const moreOpen = useSettingsDialog((state) => state.moreOpen)
+  const creditsOpen = useSettingsDialog((state) => state.creditsOpen)
+  /** 二级抽屉的滑出动画：怎么滑进来就怎么滑回去 */
+  const [drawerClosing, setDrawerClosing] = useState<'more' | 'credits' | null>(null)
+  const closeDrawer = (which: 'more' | 'credits') => {
+    setDrawerClosing(which)
+    window.setTimeout(() => {
+      if (which === 'more') {
+        setMoreOpen(false)
+      } else {
+        setCreditsOpen(false)
+      }
+      setDrawerClosing(null)
+    }, 170)
+  }
+  // 只做位移，和设置主界面的滑出一致；不要改透明度，否则关闭瞬间像闪一下
+  const drawerStyle: CSSProperties | undefined = drawerClosing
+    ? {
+        transition: 'transform 0.17s cubic-bezier(0.4, 0, 1, 1)',
+        transform: 'translateX(100%)',
+      }
+    : undefined
   return (
     <>
       <Modal
@@ -213,7 +240,9 @@ const SettingsContent = ({ closing = false }: { closing?: boolean }) => {
           closable
           className={styles.dialog}
           mainClassName={styles.drawerMain}
-          onClose={() => setMoreOpen(false)}
+          style={drawerStyle}
+          closing={drawerClosing === 'more'}
+          onClose={() => closeDrawer('more')}
         >
           <MoreSettings hideTitle />
         </Modal>
@@ -224,7 +253,9 @@ const SettingsContent = ({ closing = false }: { closing?: boolean }) => {
           closable
           className={styles.dialog}
           mainClassName={styles.drawerMain}
-          onClose={() => setCreditsOpen(false)}
+          style={drawerStyle}
+          closing={drawerClosing === 'credits'}
+          onClose={() => closeDrawer('credits')}
         >
           <Credits />
         </Modal>
@@ -1523,13 +1554,21 @@ const ExportHistory = ({ disabled }: { disabled: boolean }) => {
     const controller = new AbortController()
     abortRef.current = controller
     try {
-      const { name, blob } = await exportHistory(
+      const { name, blob, missingImages } = await exportHistory(
         (done, total) => setProgress({ done, total }),
         controller.signal
       )
       const target = await saveBlob(blob, name)
       if (target === 'native') {
-        showToast({ key: 'historyExportSaved' })
+        showToast(
+          missingImages > 0
+            ? {
+                key: 'historyExportMissingImages',
+                params: { count: String(missingImages) },
+                type: 'error',
+              }
+            : { key: 'historyExportSaved' }
+        )
       } else if (target === 'failed') {
         setStatus({ key: 'historyExportFailed', error: true })
       }
