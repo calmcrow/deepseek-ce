@@ -18,7 +18,7 @@
 <sub>手机扫码安装</sub>
 </td>
 <td>
-<h3><a href="../../releases/latest">⬇ 下载 DeepSeek CE 3.1.6（安卓 APK）</a></h3>
+<h3><a href="../../releases/latest">⬇ 下载 DeepSeek CE 最新版（安卓 APK）</a></h3>
 <code>10.3 MB</code> · Android 10+（API 29 起）· 直接覆盖安装，聊天记录不丢<br>
 <sub>桌面图标名字是 <b>DeepSeek CE</b>（Community Edition / 非官方社区版）</sub>
 </td>
@@ -38,8 +38,8 @@
 
 | 方式 | 地址 |
 | --- | --- |
-| 打包下载 | [Download ZIP](https://github.com/shilinyanya/deepseek-web-unofficial/archive/refs/heads/main.zip)（GitHub 自动生成，永远是最新代码） |
-| 克隆 | `git clone git@github.com:shilinyanya/deepseek-web-unofficial.git` |
+| 打包下载 | [Download ZIP](https://github.com/shilinyanya/deepseek-ce/archive/refs/heads/main.zip)（GitHub 自动生成，永远是最新代码） |
+| 克隆 | `git clone git@github.com:shilinyanya/deepseek-ce.git` |
 
 ---
 
