@@ -132,11 +132,11 @@ const SettingsContent = ({ closing = false }: { closing?: boolean }) => {
       setDrawerClosing(null)
     }, 170)
   }
+  // 只做位移，和设置主界面的滑出一致；不要改透明度，否则关闭瞬间像闪一下
   const drawerStyle: CSSProperties | undefined = drawerClosing
     ? {
-        transition: 'transform 0.17s cubic-bezier(0.4, 0, 1, 1), opacity 0.17s ease',
+        transition: 'transform 0.17s cubic-bezier(0.4, 0, 1, 1)',
         transform: 'translateX(100%)',
-        opacity: 0.5,
       }
     : undefined
   return (
@@ -241,6 +241,7 @@ const SettingsContent = ({ closing = false }: { closing?: boolean }) => {
           className={styles.dialog}
           mainClassName={styles.drawerMain}
           style={drawerStyle}
+          closing={drawerClosing === 'more'}
           onClose={() => closeDrawer('more')}
         >
           <MoreSettings hideTitle />
@@ -253,6 +254,7 @@ const SettingsContent = ({ closing = false }: { closing?: boolean }) => {
           className={styles.dialog}
           mainClassName={styles.drawerMain}
           style={drawerStyle}
+          closing={drawerClosing === 'credits'}
           onClose={() => closeDrawer('credits')}
         >
           <Credits />
