@@ -28,7 +28,12 @@ createRoot(document.getElementById('root') as HTMLElement).render(
 ).AndroidBridge?.notifyReady?.()
 
 // 系统返回键：设置 / 搜索页 / 抽屉逐级退出，处理不了才让原生退出应用
-import { closeSettings, useSettingsDialog } from './components/settings/settingsDialogState.js'
+import {
+  closeSettings,
+  setCreditsOpen,
+  setMoreOpen,
+  useSettingsDialog,
+} from './components/settings/settingsDialogState.js'
 import {
   closeMobileSider,
   openMobileSider,
@@ -40,6 +45,15 @@ import { useChatStore } from './services/chat/store.js'
 ;(
   window as unknown as { __dsBack?: () => boolean }
 ).__dsBack = () => {
+  // 设置里的二级抽屉（更多 / 开发者名单）：先退出这一级，回到设置主界面
+  if (useSettingsDialog.getState().creditsOpen) {
+    setCreditsOpen(false)
+    return true
+  }
+  if (useSettingsDialog.getState().moreOpen) {
+    setMoreOpen(false)
+    return true
+  }
   if (useSettingsDialog.getState().open) {
     closeSettings()
     return true

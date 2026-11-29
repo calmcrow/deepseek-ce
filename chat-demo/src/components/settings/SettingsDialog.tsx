@@ -74,7 +74,13 @@ import {
 } from '../../utils/download.js'
 import { ApiKeyConfirm, ApiKeyField, useApiKeyEditor } from './ApiKeyField.js'
 import { AutoReadToggle } from '../speech/AutoReadToggle.js'
-import { closeSettings, useSettingsDialog, type SettingsSection } from './settingsDialogState.js'
+import {
+  closeSettings,
+  setCreditsOpen,
+  setMoreOpen,
+  useSettingsDialog,
+  type SettingsSection,
+} from './settingsDialogState.js'
 import styles from './Settings.module.css'
 
 /**
@@ -110,8 +116,9 @@ const SettingsContent = ({ closing = false }: { closing?: boolean }) => {
   const historyBusy =
     historyImport.busy || singleImport.busy || historyDelete.busy || replacingHistory
   /** 「更多」和「开发者名单」各自是一个抽屉，内容不再直接铺在设置页里 */
-  const [moreOpen, setMoreOpen] = useState(false)
-  const [creditsOpen, setCreditsOpen] = useState(false)
+  // 二级抽屉放到 store：返回键需要先把它们关掉，再关设置
+  const moreOpen = useSettingsDialog((state) => state.moreOpen)
+  const creditsOpen = useSettingsDialog((state) => state.creditsOpen)
   return (
     <>
       <Modal
