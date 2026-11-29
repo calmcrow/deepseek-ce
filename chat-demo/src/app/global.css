@@ -3,6 +3,16 @@
   --message-list-padding-horizontal: 44px;
 }
 
+/* html 层也铺主题底色：JS 打上 body 主题类之前，画布本身不能先闪白/闪黑。
+   这里用和 body 一致的两套底色（浅色白、深色近黑），主题变量定义在 body 上取不到。 */
+html {
+  background-color: #fff;
+}
+
+html[data-pending-theme='dark'] {
+  background-color: rgb(13, 13, 15);
+}
+
 @media (max-width: 1023px) {
   :root {
     --message-list-max-width: 712px;

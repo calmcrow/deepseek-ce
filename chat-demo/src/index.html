@@ -36,6 +36,41 @@
 
     <meta name="theme-color" content="#ffffff" />
     <title>DeepSeek</title>
+    <!-- 首帧前先按已保存的主题打上 body 的类，避免启用浅色时先闪一下深色背景 -->
+    <script>
+      ;(function () {
+        var theme = 'light'
+        try {
+          var saved = localStorage.getItem('chat-demo:theme-preference')
+          if (saved === 'light' || saved === 'dark') {
+            theme = saved
+          } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            theme = 'dark'
+          }
+        } catch (error) {
+          theme = 'light'
+        }
+        document.documentElement.style.colorScheme = theme
+        // body 还没解析出来，先记在 <html> 上，等 body 出现立刻同步
+        document.documentElement.setAttribute('data-pending-theme', theme)
+        var apply = function () {
+          var body = document.body
+          if (!body) {
+            return
+          }
+          body.classList.add(theme)
+          if (theme === 'dark') {
+            body.setAttribute('data-ds-dark-theme', 'dark')
+          }
+          document.documentElement.removeAttribute('data-pending-theme')
+        }
+        if (document.body) {
+          apply()
+        } else {
+          document.addEventListener('DOMContentLoaded', apply, { once: true })
+        }
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>
