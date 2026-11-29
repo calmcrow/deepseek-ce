@@ -45,12 +45,23 @@ import { useChatStore } from './services/chat/store.js'
 ;(
   window as unknown as { __dsBack?: () => boolean }
 ).__dsBack = () => {
-  // 设置里的二级抽屉（更多 / 开发者名单）：先退出这一级，回到设置主界面
-  if (useSettingsDialog.getState().creditsOpen) {
-    setCreditsOpen(false)
+  // 设置里的二级抽屉（更多 / 开发者名单）：走 Modal 自己的关闭流程，
+  // 这样和手动点关闭一样播放「向右滑出」，回到设置主界面
+  const closeModal = (window as unknown as { __dsCloseModal?: () => void }).__dsCloseModal
+  if (useSettingsDialog.getState().creditsOpen && closeModal) {
+    closeModal()
     return true
   }
-  if (useSettingsDialog.getState().moreOpen) {
+  if (useSettingsDialog.getState().moreOpen && closeModal) {
+    closeModal()
+    return true
+  }
+  if (
+    (useSettingsDialog.getState().creditsOpen || useSettingsDialog.getState().moreOpen) &&
+    closeModal === undefined
+  ) {
+    // 兜底：万一 Modal 还没注册通道，直接清状态
+    setCreditsOpen(false)
     setMoreOpen(false)
     return true
   }

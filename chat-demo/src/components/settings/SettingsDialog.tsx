@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import {
   IconDarkOutline16,
   IconDataOutline16,
@@ -119,6 +119,26 @@ const SettingsContent = ({ closing = false }: { closing?: boolean }) => {
   // 二级抽屉放到 store：返回键需要先把它们关掉，再关设置
   const moreOpen = useSettingsDialog((state) => state.moreOpen)
   const creditsOpen = useSettingsDialog((state) => state.creditsOpen)
+  /** 二级抽屉的滑出动画：怎么滑进来就怎么滑回去 */
+  const [drawerClosing, setDrawerClosing] = useState<'more' | 'credits' | null>(null)
+  const closeDrawer = (which: 'more' | 'credits') => {
+    setDrawerClosing(which)
+    window.setTimeout(() => {
+      if (which === 'more') {
+        setMoreOpen(false)
+      } else {
+        setCreditsOpen(false)
+      }
+      setDrawerClosing(null)
+    }, 170)
+  }
+  const drawerStyle: CSSProperties | undefined = drawerClosing
+    ? {
+        transition: 'transform 0.17s cubic-bezier(0.4, 0, 1, 1), opacity 0.17s ease',
+        transform: 'translateX(100%)',
+        opacity: 0.5,
+      }
+    : undefined
   return (
     <>
       <Modal
@@ -220,7 +240,8 @@ const SettingsContent = ({ closing = false }: { closing?: boolean }) => {
           closable
           className={styles.dialog}
           mainClassName={styles.drawerMain}
-          onClose={() => setMoreOpen(false)}
+          style={drawerStyle}
+          onClose={() => closeDrawer('more')}
         >
           <MoreSettings hideTitle />
         </Modal>
@@ -231,7 +252,8 @@ const SettingsContent = ({ closing = false }: { closing?: boolean }) => {
           closable
           className={styles.dialog}
           mainClassName={styles.drawerMain}
-          onClose={() => setCreditsOpen(false)}
+          style={drawerStyle}
+          onClose={() => closeDrawer('credits')}
         >
           <Credits />
         </Modal>
