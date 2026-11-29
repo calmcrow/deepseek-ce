@@ -72,8 +72,17 @@
   }
 }
 
-/* 移动端抽屉打开：主界面向右滑并整体缩小、圆角浮起，像一张卡片 */
-:global(body.dsh-drawer-open) .main {
+/* 移动端抽屉打开：主界面向右滑并整体缩小、圆角浮起，像一张卡片。
+   动画期间不要读 --drawer-progress：那个变量只有拖动时才逐帧更新，
+   点菜单打开时它从缺省值直接跳到 1，会让主界面瞬移、和抽屉不同步。 */
+:global(body.dsh-drawer-open:not(.dsh-dragging)) .main {
+  transform: translateX(280px) scale(0.98);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+/* 拖动时仍由手势逐帧写 --drawer-progress，严格跟手（无过渡） */
+:global(body.dsh-drawer-open.dsh-dragging) .main {
   transform: translateX(calc(280px * var(--drawer-progress, 1)))
     scale(calc(1 - 0.02 * var(--drawer-progress, 1)));
   border-radius: calc(16px * var(--drawer-progress, 1));

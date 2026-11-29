@@ -1004,8 +1004,6 @@ export const MobileSider = () => {
       drawer.style.transition = ''
       drawer.style.transform = ''
       document.body.classList.remove('dsh-dragging')
-      document.documentElement.style.removeProperty('--drawer-progress')
-      document.documentElement.style.removeProperty('--drawer-mask')
       if (Math.abs(gesture.dx) > width * 0.65 || velocity > 0.3) {
         const state = useSessionSearch.getState()
         if (state.searchFocused) {
@@ -1017,6 +1015,11 @@ export const MobileSider = () => {
           }
         }
         closeMobileSider()
+        // 抽屉开始按 CSS 过渡滑出后再清变量，避免主界面先跳一下
+        window.requestAnimationFrame(() => {
+          document.documentElement.style.removeProperty('--drawer-progress')
+          document.documentElement.style.removeProperty('--drawer-mask')
+        })
       }
     }
 
@@ -1130,18 +1133,21 @@ export const MobileSider = () => {
       const velocity = gesture.dx / elapsed
       drawer.style.transition = ''
       drawer.style.transform = ''
-      document.documentElement.style.removeProperty('--drawer-progress')
-      document.documentElement.style.removeProperty('--drawer-mask')
       if (gesture.dx > width * 0.65 || velocity > 0.3) {
         document.body.classList.add('dsh-drawer-open')
         openMobileSider()
-        // 等 React 加上 .drawerLayerOpen 后再撤临时类，避免空一帧
+        // 等 React 加上 .drawerLayerOpen 后再撤临时类，避免空一帧。
+        // 变量要等 dsh-dragging 移除之后再删：否则会先跳回 0 再慢慢划过去。
         window.requestAnimationFrame(() => {
           document.body.classList.remove('dsh-dragging', 'dsh-drawer-dragging')
+          document.documentElement.style.removeProperty('--drawer-progress')
+          document.documentElement.style.removeProperty('--drawer-mask')
         })
       } else {
         document.body.classList.remove('dsh-dragging', 'dsh-drawer-dragging')
         document.body.classList.remove('dsh-drawer-open')
+        document.documentElement.style.removeProperty('--drawer-progress')
+        document.documentElement.style.removeProperty('--drawer-mask')
       }
     }
 
