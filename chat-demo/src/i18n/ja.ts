@@ -183,6 +183,7 @@ export const ja = {
   settingsAbout:
     '作者：林硯 · DeepSeek 公式 API を利用した非公式クライアントです（公式とは無関係）。本パッケージは自由に配布できますが、営利目的での利用は禁止です。',
   historyExportSaved: 'スマートフォンの「ダウンロード」フォルダに保存しました',
+  historyExportMissingImages: '書き出しましたが、{count} 枚の画像はローカル原本が失われており、ファイル情報のみ含まれています',
   settingsLocation: '位置情報',
   settingsLocationProvince: '都道府県/地域を選択してください',
   settingsLocationCity: '市区町村を選択してください',

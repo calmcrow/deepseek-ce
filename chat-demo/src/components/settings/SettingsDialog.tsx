@@ -1523,13 +1523,21 @@ const ExportHistory = ({ disabled }: { disabled: boolean }) => {
     const controller = new AbortController()
     abortRef.current = controller
     try {
-      const { name, blob } = await exportHistory(
+      const { name, blob, missingImages } = await exportHistory(
         (done, total) => setProgress({ done, total }),
         controller.signal
       )
       const target = await saveBlob(blob, name)
       if (target === 'native') {
-        showToast({ key: 'historyExportSaved' })
+        showToast(
+          missingImages > 0
+            ? {
+                key: 'historyExportMissingImages',
+                params: { count: String(missingImages) },
+                type: 'error',
+              }
+            : { key: 'historyExportSaved' }
+        )
       } else if (target === 'failed') {
         setStatus({ key: 'historyExportFailed', error: true })
       }

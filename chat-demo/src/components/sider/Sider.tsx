@@ -379,12 +379,22 @@ export const Sider = memo(function Sider({ mobile = false }: { mobile?: boolean 
       return
     }
     setExporting(true)
+    let missing = 0
     try {
       for (const id of selected) {
-        const { name, blob } = await exportSession(id)
+        const { name, blob, missingImages } = await exportSession(id)
+        missing += missingImages
         await saveBlob(blob, name)
       }
-      showToast({ key: 'sessionExportSaved' })
+      showToast(
+        missing > 0
+          ? {
+              key: 'historyExportMissingImages',
+              params: { count: String(missing) },
+              type: 'error',
+            }
+          : { key: 'sessionExportSaved' }
+      )
       setSelectMode(false)
       setSelected(new Set())
     } catch {
@@ -914,10 +924,22 @@ export const MobileSider = () => {
     if (!drawer) {
       return
     }
-    const gesture = { startX: 0, startY: 0, dx: 0, active: false, startTime: 0 }
+    const gesture = {
+      startX: 0,
+      startY: 0,
+      dx: 0,
+      active: false,
+      startTime: 0,
+      identifier: null as number | null,
+    }
 
     const onStart = (event: TouchEvent) => {
-      const touch = event.touches[0]
+      // 一次手势只跟第一根手指；第二根手指落下不能换掉 touches[0] 的参照系
+      if (gesture.identifier !== null) {
+        return
+      }
+      const touch = event.changedTouches[0]
+      gesture.identifier = touch.identifier
       gesture.startX = touch.clientX
       gesture.startY = touch.clientY
       gesture.dx = 0
@@ -928,7 +950,12 @@ export const MobileSider = () => {
     }
 
     const onMove = (event: TouchEvent) => {
-      const touch = event.touches[0]
+      const touch = Array.from(event.touches).find(
+        (item) => item.identifier === gesture.identifier
+      )
+      if (!touch) {
+        return
+      }
       const dx = touch.clientX - gesture.startX
       const dy = touch.clientY - gesture.startY
       if (!gesture.active) {
@@ -948,8 +975,18 @@ export const MobileSider = () => {
       document.documentElement.style.setProperty('--drawer-mask', String(progress))
     }
 
-    const onEnd = () => {
+    const onEnd = (event: TouchEvent) => {
+      // 副手指抬起不结束手势；主手指抬起或 touchcancel 才收尾
+      if (
+        event.type !== 'touchcancel' &&
+        !Array.from(event.changedTouches).some(
+          (touch) => touch.identifier === gesture.identifier
+        )
+      ) {
+        return
+      }
       document.body.classList.remove('dsh-drawer-prewarm')
+      gesture.identifier = null
       if (!gesture.active) {
         return
       }
@@ -1003,10 +1040,15 @@ export const MobileSider = () => {
       dx: 0,
       active: false,
       startTime: 0,
+      identifier: null as number | null,
     }
 
     const onStart = (event: TouchEvent) => {
-      const touch = event.touches[0]
+      if (gesture.identifier !== null) {
+        return
+      }
+      const touch = event.changedTouches[0]
+      gesture.identifier = touch.identifier
       gesture.startX = touch.clientX
       gesture.startY = touch.clientY
       gesture.dx = 0
@@ -1017,7 +1059,12 @@ export const MobileSider = () => {
     }
 
     const onMove = (event: TouchEvent) => {
-      const touch = event.touches[0]
+      const touch = Array.from(event.touches).find(
+        (item) => item.identifier === gesture.identifier
+      )
+      if (!touch) {
+        return
+      }
       const dx = touch.clientX - gesture.startX
       const dy = touch.clientY - gesture.startY
       if (!gesture.active) {
@@ -1049,8 +1096,17 @@ export const MobileSider = () => {
       document.documentElement.style.setProperty('--drawer-mask', String(progress))
     }
 
-    const onEnd = () => {
+    const onEnd = (event: TouchEvent) => {
+      if (
+        event.type !== 'touchcancel' &&
+        !Array.from(event.changedTouches).some(
+          (touch) => touch.identifier === gesture.identifier
+        )
+      ) {
+        return
+      }
       document.body.classList.remove('dsh-drawer-prewarm')
+      gesture.identifier = null
       if (!gesture.active) {
         return
       }

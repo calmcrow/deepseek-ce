@@ -294,6 +294,8 @@ export const toLocalSession = (file: SessionFile): LocalSession => {
     title: file.title ?? '',
     createdAt: time(file.inserted_at),
     updatedAt: time(file.updated_at),
+    // 归档只记录「是否置顶」，没有原始置顶时间，用更新时间兜底保证仍在置顶分组
+    ...(file.pinned ? { pinnedAt: time(file.updated_at) } : {}),
     ...buildTree(file),
   }
   const images = new Map<string, string>()

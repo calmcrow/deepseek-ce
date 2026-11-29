@@ -98,12 +98,18 @@ export const SessionItem = memo(function SessionItem({
   /** 导出这个对话：和全量导出共用队列，产物能被导入器直接读回；失败只提示，不影响会话本身。 */
   const exportOne = async () => {
     try {
-      const { name, blob } = await exportSession(session.id)
+      const { name, blob, missingImages } = await exportSession(session.id)
       const saved = await saveBlob(blob, name)
       showToast(
         saved === 'failed'
           ? { key: 'sessionExportFailed', type: 'error' }
-          : { key: 'sessionExportSaved' }
+          : missingImages > 0
+            ? {
+                key: 'historyExportMissingImages',
+                params: { count: String(missingImages) },
+                type: 'error',
+              }
+            : { key: 'sessionExportSaved' }
       )
     } catch {
       showToast({ key: 'sessionExportFailed', type: 'error' })

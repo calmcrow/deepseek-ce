@@ -172,6 +172,7 @@ export const zh = {
   settingsAbout:
     '作者：林砚\n基于 DeepSeek 官方接口的第三方客户端，与官方无关。\n本安装包可随意传播，不可用于盈利。',
   historyExportSaved: '已保存到手机的「下载」目录',
+  historyExportMissingImages: '已导出，但有 {count} 张图片的本地原件已丢失，只带走了文件信息',
   settingsLocation: '位置信息',
   settingsLocationProvince: '请选择省份/地区',
   settingsLocationCity: '请选择市',

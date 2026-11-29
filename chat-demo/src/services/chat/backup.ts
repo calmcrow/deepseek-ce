@@ -41,11 +41,14 @@ const sessionFileName = (date: Date, title: string) => {
   return suffix ? `${base}-${suffix}.zip` : `${base}.zip`
 }
 
+/** 导出结果：文件本身，以及本地原件缺失、只带走了元数据的图片数量 */
+export type ExportResult = { name: string; blob: Blob; missingImages: number }
+
 /** 导出为历史会话导出格式的 ZIP，可再次导入。 */
 export const exportHistory = (
   onProgress?: (done: number, total: number) => void,
   signal?: AbortSignal
-): Promise<{ name: string; blob: Blob }> =>
+): Promise<ExportResult> =>
   enqueueBackup(async () => {
     // 列表和已加载内容保留导出开始时的快照；未打开的会话逐条读取，不填满详情缓存。
     const { sessions, sessionCache } = useChatStore.getState()
@@ -63,15 +66,20 @@ export const exportHistory = (
     }
     const { exportArchive } = await import('./history/exportArchive.js')
     const now = new Date()
-    const blob = await exportArchive(readSessions(), onProgress, signal, sessions.length)
-    return { name: backupFileName(now), blob }
+    const { blob, missingImages } = await exportArchive(
+      readSessions(),
+      onProgress,
+      signal,
+      sessions.length
+    )
+    return { name: backupFileName(now), blob, missingImages }
   })
 
 /**
  * 导出单个会话：与全量导出共用同一个队列和归档结构
  * （manifest → 该会话的 JSON → 只含这一条的索引 → 该会话的图片原件），产物可被导入器直接读回。
  */
-export const exportSession = (sessionId: string): Promise<{ name: string; blob: Blob }> =>
+export const exportSession = (sessionId: string): Promise<ExportResult> =>
   enqueueBackup(async () => {
     // 与全量导出一样，标题以列表为准；未打开的会话直接读库，不填满详情缓存。
     const { sessions, sessionCache } = useChatStore.getState()
@@ -84,8 +92,8 @@ export const exportSession = (sessionId: string): Promise<{ name: string; blob: 
     const summary = sessions.find((item) => item.id === sessionId)
     const snapshot: Session = summary ? { ...session, ...summary } : session
     const { exportArchive } = await import('./history/exportArchive.js')
-    const blob = await exportArchive([snapshot])
-    return { name: sessionFileName(new Date(), snapshot.title), blob }
+    const { blob, missingImages } = await exportArchive([snapshot])
+    return { name: sessionFileName(new Date(), snapshot.title), blob, missingImages }
   })
 
 /**

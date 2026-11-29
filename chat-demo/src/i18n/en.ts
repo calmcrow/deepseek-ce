@@ -180,6 +180,7 @@ export const en = {
   settingsAbout:
     'Author: Lin Yan · An unofficial client built on the DeepSeek API, not affiliated with DeepSeek. This package may be shared freely, but not used commercially.',
   historyExportSaved: 'Saved to the Downloads folder',
+  historyExportMissingImages: 'Exported, but {count} images are missing their local originals; only file metadata was included',
   settingsLocation: 'Location',
   settingsLocationProvince: 'Select province/region',
   settingsLocationCity: 'Select city',

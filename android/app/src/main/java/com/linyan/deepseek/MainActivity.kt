@@ -218,6 +218,10 @@ class MainActivity : AppCompatActivity() {
         settings.cacheMode = WebSettings.LOAD_DEFAULT
         settings.useWideViewPort = true
         settings.loadWithOverviewMode = true
+        // 禁用 WebView 自带的双指缩放；图片查看器自己的缩放不受影响
+        settings.setSupportZoom(false)
+        settings.builtInZoomControls = false
+        settings.displayZoomControls = false
         // 忽略系统字体缩放，避免聊天布局被撑坏
         settings.textZoom = 100
         webView.setBackgroundColor(

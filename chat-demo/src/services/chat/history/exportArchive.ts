@@ -13,15 +13,20 @@ const json = (value: unknown) => new Blob([JSON.stringify(value)], { type: 'appl
  *
  * onProgress 按「已处理会话数」回报，totalHint 用于进度条分母（异步迭代器无法预先知道总数）。
  * 传了 signal 时每个会话之间检查一次中断。
+ *
+ * 返回值里的 missingImages 是本应导出、但本地已没有原件的图片数量：
+ * 这些图仍保留元数据（file_name / file_size / is_image），只是没有二进制原件。
+ * 上层据此提示用户「有几张图没能带走」，而不是静默少文件。
  */
 export const exportArchive = async (
   sessions: Iterable<Session> | AsyncIterable<Session>,
   onProgress?: (done: number, total: number) => void,
   signal?: AbortSignal,
   totalHint?: number
-): Promise<Blob> => {
+): Promise<{ blob: Blob; missingImages: number }> => {
   const total = totalHint ?? (Array.isArray(sessions) ? sessions.length : 0)
   let done = 0
+  let missingImages = 0
   const manifest: Manifest = { export_format_version: EXPORT_FORMAT_VERSION }
   const entries = [{ name: MANIFEST_PATH, blob: json(manifest) }]
   const imageEntries: { name: string; blob: Blob }[] = []
@@ -40,8 +45,13 @@ export const exportArchive = async (
     }
     const images = new Map<string, Blob>()
     const data = toSessionFile(session, ({ id, name, isImage }) => {
+      if (!isImage) {
+        return null
+      }
       const blob = originals.get(id)
-      if (!blob || !isImage) {
+      if (!blob) {
+        // 本地没有原件：元数据照常导出，记一笔缺失，交给上层提示
+        missingImages += 1
         return null
       }
       const path = imagePath(session.id, id, name)
@@ -57,5 +67,5 @@ export const exportArchive = async (
     onProgress?.(done, total)
   }
   entries.push({ name: INDEX_PATH, blob: json(index) })
-  return writeArchive(entries.concat(imageEntries))
+  return { blob: await writeArchive(entries.concat(imageEntries)), missingImages }
 }

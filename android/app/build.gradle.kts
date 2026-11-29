@@ -16,13 +16,15 @@ val keystoreProps = Properties().apply {
 
 android {
     namespace = "com.linyan.deepseek"
-    compileSdk = 34
+    compileSdk = 36
+    // 本机只装了 36.0.0 的 Build Tools
+    buildToolsVersion = "36.0.0"
     buildFeatures {
         buildConfig = true
     }
 
     defaultConfig {
-        applicationId = "com.linyan.deepseek"
+        applicationId = "com.linyan.deepseek.alt"
         // WebViewAssetLoader + MediaStore.Downloads 都要求 API 29 起
         minSdk = 29
         targetSdk = 34

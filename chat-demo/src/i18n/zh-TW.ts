@@ -174,6 +174,7 @@ export const zhTw = {
   settingsAbout:
     '作者：林硯 · 基於 DeepSeek 官方介面的第三方客戶端，與官方無關；本安裝包可隨意傳播，不可用於盈利。',
   historyExportSaved: '已儲存到手機的「下載」資料夾',
+  historyExportMissingImages: '已匯出，但有 {count} 張圖片的本地原件已遺失，只帶走了檔案資訊',
   settingsLocation: '位置資訊',
   settingsLocationProvince: '請選擇省份/地區',
   settingsLocationCity: '請選擇城市',
