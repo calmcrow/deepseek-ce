@@ -64,7 +64,13 @@ const ImageViewer = ({ url, alt, onClose }: { url: string; alt: string; onClose:
       }
     }
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    // 看图期间屏蔽底层的抽屉手势：图片查看器是 portal 到 body，
+    // 触摸事件会冒泡到 document，不标记的话拖图片会把侧栏一起拖出来
+    document.body.classList.add('dsh-image-viewer-open')
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      document.body.classList.remove('dsh-image-viewer-open')
+    }
   }, [onClose])
 
   const onPointerDown = (event: ReactPointerEvent) => {
@@ -122,12 +128,20 @@ const ImageViewer = ({ url, alt, onClose }: { url: string; alt: string; onClose:
         return
       }
       const scale = clampScale((pinch.current.scale * distance) / pinch.current.distance)
-      // 以双指中点为锚点：中点相对画面中心的位移，按缩放比补偿到 offset 上
+      // 双指中点转成相对画面中心的坐标，和 offset 同一坐标系，缩放后才不会偏
+      const mask = maskRef.current
+      if (!mask) {
+        return
+      }
+      const rect = mask.getBoundingClientRect()
+      const cx = pinch.current.cx - (rect.left + rect.width / 2)
+      const cy = pinch.current.cy - (rect.top + rect.height / 2)
+      // 锚点保持原位：offset' = 锚点 - (锚点 - offset) × 缩放比
       const ratio = scale / pinch.current.scale
       const next = clampOffset(
         scale,
-        pinch.current.cx - (pinch.current.cx - view.current.x) * ratio,
-        pinch.current.cy - (pinch.current.cy - view.current.y) * ratio
+        cx - (cx - view.current.x) * ratio,
+        cy - (cy - view.current.y) * ratio
       )
       applyView({ scale, ...next })
       return

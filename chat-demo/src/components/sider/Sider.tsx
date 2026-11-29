@@ -934,6 +934,10 @@ export const MobileSider = () => {
     }
 
     const onStart = (event: TouchEvent) => {
+      // 图片查看器打开时，它的触摸会冒泡到这里；不要连底层抽屉一起拖
+      if (document.body.classList.contains('dsh-image-viewer-open')) {
+        return
+      }
       // 一次手势只跟第一根手指；第二根手指落下不能换掉 touches[0] 的参照系
       if (gesture.identifier !== null) {
         return
@@ -950,6 +954,9 @@ export const MobileSider = () => {
     }
 
     const onMove = (event: TouchEvent) => {
+      if (document.body.classList.contains('dsh-image-viewer-open')) {
+        return
+      }
       const touch = Array.from(event.touches).find(
         (item) => item.identifier === gesture.identifier
       )
@@ -1044,6 +1051,10 @@ export const MobileSider = () => {
     }
 
     const onStart = (event: TouchEvent) => {
+      // 图片查看器打开时，它的触摸会冒泡到这里；不要连底层抽屉一起拖
+      if (document.body.classList.contains('dsh-image-viewer-open')) {
+        return
+      }
       if (gesture.identifier !== null) {
         return
       }
@@ -1059,6 +1070,9 @@ export const MobileSider = () => {
     }
 
     const onMove = (event: TouchEvent) => {
+      if (document.body.classList.contains('dsh-image-viewer-open')) {
+        return
+      }
       const touch = Array.from(event.touches).find(
         (item) => item.identifier === gesture.identifier
       )
