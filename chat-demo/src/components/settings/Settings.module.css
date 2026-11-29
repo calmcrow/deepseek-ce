@@ -804,10 +804,20 @@ input.apiKeyInput {
   text-align: left;
   cursor: pointer;
   color: inherit;
+  /* 触摸后不要留浏览器的默认焦点轮廓，看起来像残留阴影 */
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.drawerEntry:hover {
-  background-color: var(--dsw-alias-interactive-bg-hover);
+.drawerEntry:focus-visible {
+  box-shadow: 0 0 0 2px var(--dsw-alias-button-primary-fill);
+}
+
+/* 只给精确指针设备做 hover：触摸设备点完后会一直保持 hover 态，看着像残留阴影 */
+@media (hover: hover) and (pointer: fine) {
+  .drawerEntry:hover {
+    background-color: var(--dsw-alias-interactive-bg-hover);
+  }
 }
 
 .drawerChevron {

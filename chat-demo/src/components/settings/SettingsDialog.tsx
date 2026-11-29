@@ -1111,7 +1111,13 @@ const DrawerEntry = ({
   description?: string
   onClick: () => void
 }) => (
-  <button type="button" className={clsx(styles.cell, styles.row, styles.drawerEntry)} onClick={onClick}>
+  <button
+    type="button"
+    className={clsx(styles.cell, styles.row, styles.drawerEntry)}
+    onClick={onClick}
+    // 触摸点完后按钮会保留焦点/按下态，看起来像一直有阴影，主动失焦
+    onPointerUp={(event) => event.currentTarget.blur()}
+  >
     <div className={styles.text}>
       <div className={styles.label}>{label}</div>
       {description ? <div className={styles.description}>{description}</div> : null}
