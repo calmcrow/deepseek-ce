@@ -91,6 +91,7 @@ const ImageViewer = ({ url, alt, onClose }: { url: string; alt: string; onClose:
       role="dialog"
       aria-modal="true"
       aria-label={alt}
+      data-allow-pinch
       onClick={() => {
         if (scale <= 1) {
           onClose()

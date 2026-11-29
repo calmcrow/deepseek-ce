@@ -2,7 +2,38 @@
 <html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"
+    />
+    <!-- 禁用页面级的双指缩放：viewport 的 user-scalable 在部分 WebView 上会被忽略，
+         所以再拦一次多指手势 / gesture 事件兜底；图片查看器用 pointer 事件，不受影响 -->
+    <script>
+      ;(function () {
+        // 图片查看器自己用 pointer 事件实现缩放，全局拦截要放它一马
+        var allowPinch = function (target) {
+          return !!(
+            target instanceof Element &&
+            target.closest('[data-allow-pinch]')
+          )
+        }
+        var block = function (event) {
+          if (event.touches && event.touches.length > 1 && !allowPinch(event.target)) {
+            event.preventDefault()
+          }
+        }
+        document.addEventListener('touchstart', block, { passive: false })
+        document.addEventListener('touchmove', block, { passive: false })
+        var blockGesture = function (event) {
+          if (!allowPinch(event.target)) {
+            event.preventDefault()
+          }
+        }
+        document.addEventListener('gesturestart', blockGesture)
+        document.addEventListener('gesturechange', blockGesture)
+      })()
+    </script>
+
     <meta name="theme-color" content="#ffffff" />
     <title>DeepSeek</title>
   </head>
