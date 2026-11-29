@@ -142,16 +142,9 @@ class MainActivity : AppCompatActivity() {
         downloadWriter = DownloadWriter(this)
         restoreExportFolder()
         configureWebView()
-        // 启动背景优先用网页上次保存的主题偏好：系统深色 + App 浅色时，
-        // 直接按系统涂会先闪一下深色，等网页加载完才变回来
-        val night = when (
-            getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_THEME, null)
-        ) {
-            "dark" -> true
-            "light" -> false
-            else -> (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-                Configuration.UI_MODE_NIGHT_YES
-        }
+        // 启动时先按系统深浅色涂一次，页面加载完成后由网页同步成实际主题色
+        val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
         applySystemBarColor(
             ContextCompat.getColor(
                 this,
@@ -731,17 +724,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        /** 网页把当前主题（light / dark）存到原生，下次启动直接用，避免先闪一下另一种颜色 */
-        @JavascriptInterface
-        fun setThemeMode(theme: String) {
-            if (theme != "light" && theme != "dark") {
-                return
-            }
-            getSharedPreferences(PREFS, MODE_PRIVATE).edit()
-                .putString(KEY_THEME, theme)
-                .apply()
-        }
-
         /** 网页切换深浅色时调用，参数为页面背景色的 #RRGGBB */
         @JavascriptInterface
         fun setSystemBarColor(color: String) {
@@ -951,8 +933,6 @@ class MainActivity : AppCompatActivity() {
         private const val FOLDER_REQUEST = 1005
         /** 保存导出目录用的 SharedPreferences */
         private const val PREFS = "deepseek-shell"
-        /** 网页上次使用的主题：启动时据此涂窗口，避免闪一下另一种颜色 */
-        private const val KEY_THEME = "theme-mode"
         private const val KEY_EXPORT_FOLDER = "exportFolder"
         private const val KEY_EXPORT_FOLDER_NAME = "exportFolderName"
         private const val GALLERY_PICK_LIMIT = 10

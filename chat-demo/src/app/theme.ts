@@ -23,11 +23,7 @@ export const useTheme = (): Theme => {
 }
 
 /** 安卓壳子注入的接口：把系统状态栏与导航栏涂成和页面一致的颜色 */
-type SystemBarsBridge = {
-  setSystemBarColor?: (color: string) => void
-  /** 把当前主题告诉原生，下次启动直接按它涂窗口，避免先闪一下另一种颜色 */
-  setThemeMode?: (theme: Theme) => void
-}
+type SystemBarsBridge = { setSystemBarColor?: (color: string) => void }
 
 /** rgb()/rgba() 转成 #RRGGBB；已经是十六进制就原样返回 */
 const toHexColor = (color: string): string | null => {
@@ -80,8 +76,6 @@ const applyTheme = (theme: Theme) => {
     body.removeAttribute('data-ds-dark-theme')
   }
   document.documentElement.style.colorScheme = theme
-  // 存到原生：冷启动时窗口底色据此决定，不会先闪一下相反的主题
-  ;(window as unknown as { AndroidBridge?: SystemBarsBridge }).AndroidBridge?.setThemeMode?.(theme)
   // 状态栏与导航栏立刻跟随；样式表还没就绪时取不到颜色，由 load 回调再同步一次
   syncSystemBars(getComputedStyle(body).backgroundColor)
   // 首次背景色同步在样式表加载完成后执行，适配 WebKit 的 defer 脚本执行顺序。
