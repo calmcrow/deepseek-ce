@@ -85,6 +85,8 @@ type Settings = {
   /** 界面缩放档位；1 为标准大小 */
   fontSize: FontSizeKey
   location: UserLocation | null
+  /** 位置信息发送模式：off 不发 / first 仅新会话首句 / every 每句都发 */
+  locationSharing: 'off' | 'first' | 'every'
   ttsVoice: TtsVoice
   thinking: boolean
   search: boolean
@@ -132,6 +134,7 @@ const KEYS = {
   locale: 'chat-demo:locale',
   fontSize: 'chat-demo:font-size',
   location: 'chat-demo:location',
+  locationSharing: 'chat-demo:location-sharing',
   themePreference: 'chat-demo:theme-preference',
   ttsVoice: 'chat-demo:tts-voice',
   thinking: 'chat-demo:thinking',
@@ -337,6 +340,14 @@ export const useSettings = create<Settings>(() => {
     locale: initialLocale(),
     fontSize: initialFontSize(),
     location: initialLocation(),
+    locationSharing: ((): 'off' | 'first' | 'every' => {
+      const raw = read(KEYS.locationSharing)
+      if (raw === 'first' || raw === 'every') {
+        return raw
+      }
+      // 兼容旧 boolean
+      return raw === 'true' ? 'every' : 'off'
+    })(),
     themePreference: initialThemePreference(),
     ttsVoice: initialTtsVoice(),
     thinking: read(KEYS.thinking) === 'true',
@@ -377,6 +388,12 @@ export const setLocation = (value: UserLocation | null) => {
   const location = normalizeLocation(value)
   write(KEYS.location, location ? JSON.stringify(location) : null)
   useSettings.setState({ location })
+}
+
+/** 位置信息发送模式：off / first / every */
+export const setLocationSharing = (locationSharing: 'off' | 'first' | 'every') => {
+  write(KEYS.locationSharing, locationSharing)
+  useSettings.setState({ locationSharing })
 }
 
 export const setThemePreference = (themePreference: ThemePreference) => {

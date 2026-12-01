@@ -91,6 +91,9 @@ export const Menu = ({
                 className={clsx(styles.menu, closing && styles.menuClosing)}
                 style={position ?? undefined}
                 role="menu"
+                // 点菜单空白/header 不应穿透到下面的会话项，否则会顺手关掉侧栏
+                onPointerDown={(event) => event.stopPropagation()}
+                onClick={(event) => event.stopPropagation()}
               >
               {header ? <div className={styles.header}>{header}</div> : null}
               {options.map((option) => (

@@ -35,6 +35,7 @@ import {
 import { extractDocumentText } from './splitDocument.js'
 import { buildDigest, summarizeDigest, summarizeMessages } from './summarize.js'
 import { createLatestReminder } from './latestReminder.js'
+import { describeLocation } from '../location.js'
 import {
   applyEvent,
   canContinueReply,
@@ -1597,6 +1598,24 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         // 只有开启自定义联网模型时才单独检索；关闭时由对话模型自己联网（主请求带工具）
         const needsWebAccess = wantsWebAccess && useSettings.getState().networkModelEnabled
         let questionForRequest = prepared.question
+        // 位置信息按用户选择的模式并进提问正文（正文对所有模型都生效，包括不支持 latest_reminder 的 pro）
+        const shareSettings = useSettings.getState()
+        // 首句按「本轮提问之前的历史里有没有用户消息」判断。
+        // 注意不能用 session.messages：当前提问此时已经写进去了，那样永远不是首句。
+        const firstUserMessage = !request.history.some((message) => message.role === 'user')
+        const shouldShareLocation =
+          shareSettings.locationSharing === 'every' ||
+          (shareSettings.locationSharing === 'first' && firstUserMessage)
+        if (shouldShareLocation && shareSettings.location) {
+          const place = describeLocation(shareSettings.location, shareSettings.locale)
+          if (place) {
+            const prefix = translate('locationContextPrefix', { location: place })
+            questionForRequest = {
+              ...questionForRequest,
+              content: `${prefix}\n${questionForRequest.content}`.trim(),
+            }
+          }
+        }
         let webDigest: string | null = null
         let webNotice: string | null = null
         if (needsWebAccess) {

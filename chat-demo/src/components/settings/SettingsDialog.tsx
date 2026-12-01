@@ -46,6 +46,7 @@ import {
   setRelayConfig,
   setSessionOrganizer,
   setSiderButtonMode,
+  setLocationSharing,
   type FontSizeKey,
   type Locale,
   type ThemePreference,
@@ -156,6 +157,7 @@ const SettingsContent = ({ closing = false }: { closing?: boolean }) => {
               <AutoReadSetting />
               <SystemPromptSetting />
               <LocationSetting />
+              <LocationSharingSetting />
               <DrawerEntry
                 label={t('settingsMore')}
                 description={t('settingsMoreDescription')}
@@ -381,6 +383,41 @@ const LocationSetting = () => {
               {t('settingsLocationReset')}
             </button>
           ) : null}
+        </div>
+      }
+    />
+  )
+}
+
+/** 位置发送时机：关闭 / 仅新会话首句 / 每句；开启后城市会并进提问正文 */
+const LocationSharingSetting = () => {
+  const t = useTranslate()
+  const mode = useSettings((state) => state.locationSharing)
+  const options = [
+    { value: 'off' as const, label: t('settingsLocationSharingOff') },
+    { value: 'first' as const, label: t('settingsLocationSharingFirst') },
+    { value: 'every' as const, label: t('settingsLocationSharingEvery') },
+  ]
+  return (
+    <SettingCell
+      label={t('settingsLocationSharing')}
+      description={t('settingsLocationSharingDescription')}
+      status={null}
+      action={
+        <div className={styles.titleModeRow}>
+          {options.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              className={clsx(
+                styles.titleModeButton,
+                mode === option.value && styles.titleModeActive
+              )}
+              onClick={() => setLocationSharing(option.value)}
+            >
+              {option.label}
+            </button>
+          ))}
         </div>
       }
     />

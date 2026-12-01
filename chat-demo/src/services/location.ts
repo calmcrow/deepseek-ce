@@ -59,3 +59,25 @@ export const normalizeLocation = (value: unknown): UserLocation | null => {
   const selectedCity = selectedProvince.cities.find((item) => item.code === city)
   return selectedCity ? { region, province: selectedProvince.code, city: selectedCity.code } : null
 }
+
+/**
+ * 把用户选择的位置转成给模型看的简短描述（如「中国 / 广东 / 深圳」）。
+ * 只在用户显式开启位置上传时使用。
+ */
+export const describeLocation = (
+  location: UserLocation,
+  locale: Locale
+): string => {
+  if (location.region === 'CN' && locale === 'zh-CN') {
+    const province = provinces.find((item) => item.code === location.province)
+    const city = province?.cities.find((item) => item.code === location.city)
+    return ['中国', province?.name, city?.name].filter(Boolean).join(' / ')
+  }
+  const region = getRegionName(location.region, locale) || location.region
+  if (location.region !== 'CN') {
+    return region
+  }
+  const province = provinces.find((item) => item.code === location.province)
+  const city = province?.cities.find((item) => item.code === location.city)
+  return [region, province?.name, city?.name].filter(Boolean).join(' / ')
+}

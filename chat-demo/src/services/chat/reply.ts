@@ -406,10 +406,17 @@ export const toRequestMessages = (
     if (!supportsReminder) {
       return
     }
-    // 仅在当前分支首次出现或内容变化时插入快照；缺少快照的消息保持原有内容。
-    if (reminder && reminder !== previousReminder) {
-      messages.push({ role: 'latest_reminder', content: reminder })
-      previousReminder = reminder
+    if (!reminder) {
+      return
+    }
+    // 服务端要求固定 5 个逗号分隔字段。旧版本曾生成过缺位置字段的 4 段快照，
+    // 发送前补一个空位置字段，避免整个请求被 400 拒绝。
+    const parts = reminder.split(',')
+    const normalized =
+      parts.length === 4 ? [...parts.slice(0, 2), '', ...parts.slice(2)].join(',') : reminder
+    if (normalized !== previousReminder) {
+      messages.push({ role: 'latest_reminder', content: normalized })
+      previousReminder = normalized
     }
   }
   for (const [user, reply] of getContextRounds(history, keepRounds)) {
